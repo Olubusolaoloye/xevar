@@ -1,5 +1,10 @@
 import { useCallback } from 'react';
-import { CURRENCY_RATES, CURRENCY_SYMBOL, usePrefsStore } from '@/store/usePrefsStore';
+import {
+  CURRENCY_RATES,
+  CURRENCY_SYMBOL,
+  resolveCurrency,
+  usePrefsStore,
+} from '@/store/usePrefsStore';
 import { formatCompact, formatPrice, priceParts, type PriceParts } from '@/lib/format';
 
 /**
@@ -10,7 +15,11 @@ import { formatCompact, formatPrice, priceParts, type PriceParts } from '@/lib/f
  * which means switching currency can never corrupt the underlying values.
  */
 export function useCurrency() {
-  const currency = usePrefsStore((s) => s.currency);
+  // Resolved rather than trusted. The store sanitises on rehydrate, but this
+  // is the one place a bad value turns every figure on the board into NaN, and
+  // a formatter is the wrong place to discover that — so the guard sits here
+  // too, where the rate is actually read.
+  const currency = resolveCurrency(usePrefsStore((s) => s.currency));
   const rate = CURRENCY_RATES[currency];
   const symbol = CURRENCY_SYMBOL[currency];
 
